@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voice-to-piper · make your own Piper voice</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header>
+  <h1>Make your own Piper voice</h1>
+  <p class="sub">Train a voice for offline use in Piper, Home Assistant or on a Raspberry Pi. Download a ZIP with the model and its settings.</p>
+  <ol class="steps" id="steps">
+    <li data-step="start">Start</li>
+    <li data-step="sample">Your voice</li>
+    <li data-step="preview">Preview</li>
+    <li data-step="train">Train</li>
+  </ol>
+</header>
+
+<main>
+  <!-- Every voice is a project: one trains at a time, the others wait their turn -->
+  <section id="s-projects" class="card" hidden>
+    <div class="row"><h2>Your voices</h2><button id="new-btn">New voice</button></div>
+    <ul class="projects" id="project-list"></ul>
+  </section>
+
+  <!-- Start -->
+  <section id="s-start" class="card">
+    <label class="name">Name this voice <input id="voice-name" maxlength="60" placeholder="e.g. My voice" autocomplete="off"></label>
+    <h2>How should your voice be made?</h2>
+    <div class="modes">
+      <label class="mode"><input type="radio" name="mode" value="clone" checked>
+        <b>Clone from a short sample</b>
+        <span>Record about 30 seconds. A cloning model then speaks a few hundred sentences in your voice, and Piper learns from those.</span>
+        <span class="note" id="model-card"></span>
+        <span class="note offline" id="clone-offline" hidden>The cloning app is not answering, so cloning won't work yet. Start Voicebox or VoiceStudio and reload this page, or use your own recordings.</span></label>
+      <label class="mode"><input type="radio" name="mode" value="own">
+        <b>Use my own recordings</b>
+        <span>You already recorded yourself reading: upload one long recording (mp3, wav, m4a…, at least 5 minutes) and the app cuts it into sentences, or a .zip with <code>metadata.csv</code> (<code>clip_id|text</code> per line) and a <code>wav/</code> folder. Closest to your real voice; 25 minutes or more is best.</span></label>
+    </div>
+    <div id="estimate" class="note"></div>
+    <p class="note">The server running this app stores your recordings. Cloning also sends a sample and transcript to the configured cloning service. Anyone with access to this app can open or delete voices.</p>
+    <label class="ack"><input type="checkbox" id="ack">
+      I confirm this is my voice, or the person whose voice it is has agreed to it being made. I won't use it to pretend to be anyone.</label>
+    <button id="start-btn" class="primary" disabled>Start</button>
+    <div class="result" id="start-result"></div>
+  </section>
+
+  <!-- Step 1 -->
+  <section id="s-sample" class="card locked" inert>
+    <h2>Your voice</h2>
+    <div id="own-upload" hidden>
+      <p>Upload one long recording of you reading (mp3, wav, m4a…), or a .zip of clips (<code>metadata.csv</code> and <code>wav/clip_id.wav</code>).</p>
+      <p class="note">Making a .zip? <a href="/api/metadata-sample.csv" download="metadata.csv">Download a sample metadata.csv</a>: one line per clip, <code>clip_0001|the sentence</code>. Record each line as <code>wav/clip_0001.wav</code> and so on, then zip <code>metadata.csv</code> and the <code>wav</code> folder. Change or delete lines as you like; keep at least 50.</p>
+      <label class="button">Choose a file <input type="file" id="dataset-file" accept=".zip,application/zip,audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" hidden></label>
+      <div class="result" id="dataset-result"></div>
+      <div id="review" hidden>
+        <p class="note" id="review-note"></p>
+        <label class="review-all"><input type="checkbox" id="review-all"> Leave out all listed clips</label>
+        <div id="review-list"></div>
+        <p><button id="review-save">Save</button> <span class="note">Ticked clips are left out of training.</span></p>
+        <div class="result" id="review-result"></div>
+      </div>
+    </div>
+    <div id="clone-record">
+    <p>Find a quiet room. Press <b>Record</b> and read this aloud at your normal pace:</p>
+    <blockquote id="read-aloud">…</blockquote>
+    <div class="recorder" data-target="sample">
+      <button class="rec">● Record</button>
+      <span class="timer">0:00</span>
+      <span class="meter"><span></span></span>
+      <label class="upload">or upload a clip <input type="file" accept="audio/*,video/webm"></label>
+    </div>
+    <div class="result" id="sample-result"></div>
+    <audio id="sample-audio" controls hidden></audio>
+    </div>
+  </section>
+
+  <!-- Step 3 -->
+  <section id="s-preview" class="card locked" inert>
+    <h2>Preview</h2>
+    <p>Hear three sentences in the copied voice before training. <span id="preview-time">This takes a few minutes.</span></p>
+    <button id="preview-btn" class="primary">Make preview</button>
+    <div class="result" id="preview-result"></div>
+    <div id="preview-list"></div>
+    <div id="approve-row" hidden>
+      <p><b>Does this sound like you?</b></p>
+      <button id="yes-btn" class="primary">Sounds like me</button>
+      <button id="no-btn">Try a different sample</button>
+    </div>
+  </section>
+
+  <!-- Step 4 -->
+  <section id="s-train" class="card locked" inert>
+    <h2>Train your Piper voice</h2>
+    <p class="note" id="device-note"></p>
+    <div class="choices" id="tier-list"></div>
+    <div>
+      <button id="train-btn" class="primary">Start training</button>
+      <button id="cancel-btn" hidden title="Pause: Saves progress and frees the computer. Resume continues from the last save.">Pause</button>
+    </div>
+    <p class="note" id="pause-note" hidden>Pause: Saves progress and frees the computer. Resume continues from the last save. You can close this page; training keeps going.</p>
+    <div class="result" id="train-result"></div>
+    <div class="progress" id="train-progress" hidden><span></span></div>
+    <div id="final" hidden>
+      <h3>Your voice is ready</h3>
+      <p class="note" id="final-note"></p>
+      <div id="final-list"></div>
+      <div id="try">
+        <h3>Try your voice <span class="note">(optional)</span></h3>
+        <p class="note">The server uses your finished Piper model to read this line. The ZIP includes the last line you try.</p>
+        <textarea id="try-text" rows="2" maxlength="300" placeholder="e.g. Hi, it's me. Dinner is at seven."></textarea>
+        <p><button id="try-btn">Speak</button> <span class="note" id="try-note"></span></p>
+        <audio id="try-audio" controls hidden></audio>
+      </div>
+      <p><a id="download-btn" class="button primary" href="#">Download voice (.zip)</a></p>
+      <p class="note">The .zip holds the voice (<code>.onnx</code> and <code>.onnx.json</code>), its model card and <code>test-sentence.wav</code>, the finished voice speaking, so you can check it plays. If you tried a line above, the last one is in it too, as <code>my-sentence.wav</code>.</p>
+      <p><button id="delete-rec-btn">Delete my recordings</button> <span class="note" id="delete-rec-note">Removes the recordings, training clips and checkpoints from the server. The finished voice stays available.</span></p>
+      <details>
+        <summary>How to use it in Home Assistant</summary>
+        <ol>
+          <li>Unzip the download. You need <code>…onnx</code> and <code>…onnx.json</code>.</li>
+          <li>Copy both files into the Piper add-on's custom voice folder (<code>/share/piper</code>), using the Samba or File editor add-on.</li>
+          <li>Restart the Piper add-on, then pick the voice under Settings → Voice assistants → Text-to-speech.</li>
+        </ol>
+        <p>Anywhere else: <code>piper -m …onnx -f hello.wav -- "Hello"</code></p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="health">checking…</span> <a href="#" id="delete-link" hidden>Delete this voice</a>
+</footer>
+<script src="/ui/app.js"></script>
+</body>
+</html>
