@@ -2,8 +2,12 @@
 
 ## Release checks
 
-The standard Linux suites passed 168 app tests and 39 engine tests. The optional CPU training test also
-passed separately. It paused and resumed a three-epoch build on 72 synthetic speech clips, exported an
+On 25 December, on the code published as the first GitHub commit (3e7e476), the standard Linux suites passed
+168 app tests and 39 engine tests (1 skipped) in an Ubuntu 24.04 container on an 8-core CPU. A browser check of
+the start screen, an opened finished voice and **New voice** passed with no page errors.
+
+The next two runs were reported when the code was prepared for publication. Their logs were not kept and they
+have not been repeated since. The optional CPU training test passed separately. It paused and resumed a three-epoch build on 72 synthetic speech clips, exported an
 ONNX voice and synthesized four sample lines. This took about 2 minutes 25 seconds on the test server.
 
 A separate run exercised the HTTP API in an isolated project with Voicebox unavailable. The app imported a ZIP
@@ -14,6 +18,31 @@ before using it for training.
 
 These short tests exercise the software. They do not measure the quality or duration of a full build.
 See [the test commands](../README.md#development) to reproduce the suites.
+
+## Fresh installs from 31 December 2026
+
+A new install on 2 January 2027 passed the installer's check, then every training stopped at once: jsonargparse 5.0,
+released on 31 December, no longer has a method that Lightning 2.6.6 calls. The installer now holds jsonargparse below 5,
+and its check builds a trainer, so a break like this stops the install. With 5.0.0 the new check fails; with 4.55.0 it
+passes. The test suites also run on GitHub every week, on a fresh install.
+
+## Home Assistant
+
+On 2 January 2027 a finished medium voice (the 120-clip build on the Arc Pro B70 below) was added to a new Home
+Assistant 2026.12.4 with wyoming-piper 2.5.7, both in containers on a CPU-only server:
+
+- **A bug was found and fixed.** The voice loaded in Piper, but its settings file did not name a language, so Home
+  Assistant listed it under `en-us` and it was missing from `en_US`. Exported voices now carry their language, name
+  and quality, as Piper's own voices do.
+- With its settings file rewritten by the fixed code, the medium voice was listed after the Piper entry was reloaded in Home Assistant. Before
+  the reload it was not listed. Piper was not restarted.
+- Home Assistant spoke a sentence with it (22,050 Hz WAV), and Assist answered "what time is it" using that voice.
+- Piper's own upload page accepted the two files and listed the voice.
+- A 16 kHz `low` voice, the kind a CPU build makes, was exported from a real checkpoint (a short pipeline test) with the
+  fix in place. It was listed under `en_US`, spoke a sentence and answered through Assist.
+
+This was not Home Assistant OS, and nobody has judged the sound through a speaker. The
+[settings screenshot](images/home-assistant-voice.jpg) is from this run.
 
 ## Earlier hardware tests
 
@@ -91,4 +120,4 @@ downloaded as `en_US-fix_check-low.zip`. App suite 152 passed; engine suite 39 p
 - A full Quick or Standard voice on a CPU, timed from start to finish.
 - The time-based save during a long run.
 - The app picking up a running training after a restart (unit tests only).
-- Loading the voice in Home Assistant or on a Raspberry Pi.
+- Home Assistant OS with its Piper app, and a Raspberry Pi.

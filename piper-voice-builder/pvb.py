@@ -21,6 +21,7 @@ import importlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,15 @@ def _version(dist):
         return None
 
 
+# Builds a trainer and an empty model through Lightning's command line, as Piper's training does, and trains nothing.
+START_TRAINER = """
+from lightning.pytorch import LightningModule
+from lightning.pytorch.cli import LightningCLI
+LightningCLI(LightningModule, run=False, save_config_callback=None, args=[
+    "--trainer.accelerator=cpu", "--trainer.logger=false", "--trainer.enable_checkpointing=false"])
+"""
+
+
 def check(device="auto", quiet=False):
     """Return (ok, facts). Prints one line per check."""
     rows, ok = [], True
@@ -96,6 +106,11 @@ def check(device="auto", quiet=False):
         row("espeak-ng", bool(ph and ph[0]), "phonemized 'Hello world.' -> " + "".join(ph[0])[:30])
     except Exception as exc:
         row("espeak-ng", False, f"{type(exc).__name__}: {exc}"[:160])
+
+    # Importing the packages is not enough: a new release of one can still break the command line training runs on.
+    r = subprocess.run([sys.executable, "-c", START_TRAINER], capture_output=True, text=True)
+    row("training command", r.returncode == 0,
+        "starts" if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1][:160])
 
     facts = {}
     try:
@@ -250,6 +265,24 @@ def sha256(path):
 
 
 # ---------------------------------------------------------------------------------------------- export + test
+def write_settings(config, onnx_path):
+    """Save the voice's .onnx.json, with the language, name and quality from its file name (en_US-NAME-medium.onnx).
+
+    The training config has none of them. Home Assistant lists voices by language, and without one Piper reports the
+    espeak voice ("en-us") instead of en_US, so the voice was missing from the English list."""
+    cfg = json.loads(Path(config).read_text(encoding="utf-8"))
+    m = re.fullmatch(r"([a-z]{2,3})_([A-Z]{2})-(.+)-([a-z_]+)", onnx_path.stem)
+    if m:
+        family, region, name, quality = m.groups()
+        cfg["language"] = {"code": f"{family}_{region}", "family": family, "region": region}
+        cfg["dataset"] = name
+        cfg["audio"]["quality"] = quality
+    else:
+        say(f"  note: {onnx_path.name} is not named like en_US-NAME-medium.onnx, so its settings name no language and "
+            "Home Assistant may list it under another one")
+    Path(str(onnx_path) + ".json").write_text(json.dumps(cfg, indent=2))
+
+
 def export(ckpt, config, onnx_path):
     onnx_path = Path(onnx_path)
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
@@ -260,7 +293,7 @@ def export(ckpt, config, onnx_path):
                         "--output-file", str(onnx_path)], env=env, capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit("export failed:\n" + (r.stderr or r.stdout)[-2000:])
-    shutil.copyfile(config, str(onnx_path) + ".json")
+    write_settings(config, onnx_path)
     say(f"Exported {onnx_path} ({onnx_path.stat().st_size / 1e6:.0f} MB) in {time.monotonic() - t:.0f} s")
     return onnx_path
 

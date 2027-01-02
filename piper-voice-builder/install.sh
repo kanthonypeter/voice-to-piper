@@ -145,7 +145,8 @@ say "Creating the Python environment in $VENV"
 PY="$VENV/bin/python"
 "$PY" -m pip install -q --upgrade pip wheel setuptools
 CONSTRAINTS="$VENV/pvb-constraints.txt"
-printf '%s\nlightning==%s\n' "$TORCH_PIN" "$LIGHTNING_VERSION" > "$CONSTRAINTS"
+# jsonargparse 5.0 (2026-12-31) removed add_instantiator, which Lightning 2.6.6 calls: every training stopped at once.
+printf '%s\nlightning==%s\njsonargparse<5\n' "$TORCH_PIN" "$LIGHTNING_VERSION" > "$CONSTRAINTS"
 
 say "Installing PyTorch ($TORCH_PIN from $INDEX)"
 "$PY" -m pip install -q --index-url "$INDEX" --extra-index-url https://pypi.org/simple -c "$CONSTRAINTS" "$TORCH_PIN"

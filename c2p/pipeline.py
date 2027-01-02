@@ -425,8 +425,9 @@ def _finish(job_id: str, tier: str, d: Path, n_clips: int) -> None:
     (out / "README.txt").write_text(
         f"Piper voice {name}\nMade with voice-to-piper ({TIERS[tier]['label']}: {n_clips} clips, "
         f"model size {build.get('size')}). Details: MODEL_CARD.md.\n"
-        "Use: copy the .onnx and .onnx.json to your Piper voices folder (Home Assistant: the Piper add-on's custom "
-        f"voice folder), or run: piper -m {name}.onnx -f out.wav -- 'Hello'\n"
+        "Home Assistant: copy the .onnx and .onnx.json to /share/piper, reload the Piper entry under Settings > "
+        "Devices & services > Wyoming Protocol, then choose the voice under Settings > Voice assistants and press Update.\n"
+        f"Anywhere else: piper -m {name}.onnx -f out.wav -- 'Hello'\n"
         "Only for the voice of a person who agreed to it (confirmed with the tick box in the app).\n", encoding="utf-8")
     _set(job_id, status="done", step="Your voice is ready", similarity=sims, files=files, voice_name=name,
          finished=time.time())
