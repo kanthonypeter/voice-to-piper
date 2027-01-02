@@ -1,0 +1,49 @@
+# Runs both test suites on a clean Ubuntu machine, on the oldest, middle and newest Python the app supports.
+# The real training test (PVB_E2E=1) and GPU runs are not part of this; see docs/TESTED.md.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"  # weekly: a new release of a package we do not pin can break a fresh install
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13", "3.14"]
+    name: Python ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the training engine (CPU)
+        run: piper-voice-builder/install.sh --device cpu
+      - name: Install the web app and test packages
+        run: |
+          VENV=piper-voice-builder/.venv
+          TORCH="$("$VENV/bin/python" -c 'import torch; print(torch.__version__.split("+")[0])')"
+          "$VENV/bin/pip" install -q --index-url "$(cat $VENV/pvb-torch-index.txt)" --extra-index-url https://pypi.org/simple \
+            -c "$VENV/pvb-constraints.txt" "torchaudio==$TORCH"
+          "$VENV/bin/pip" install -q -c "$VENV/pvb-constraints.txt" ".[test]"
+      - name: App tests
+        run: piper-voice-builder/.venv/bin/python -m pytest -q tests
+      - name: Training engine tests
+        working-directory: piper-voice-builder
+        run: .venv/bin/python -m pytest -q tests

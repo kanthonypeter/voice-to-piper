@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/kanthonypeter/voice-to-piper/actions/workflows/tests.yml"><img src="https://github.com/kanthonypeter/voice-to-piper/actions/workflows/tests.yml/badge.svg?branch=main" alt="Automatic tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue" alt="Licence: GPL-3.0-or-later" /></a>
   <img src="https://img.shields.io/badge/python-3.11%E2%80%933.14-blue" alt="Python 3.11–3.14" />
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Platform: Linux" />
@@ -17,6 +18,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#use-it-in-home-assistant">Home Assistant</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#how-long-does-it-take">How long</a> ·
   <a href="#troubleshooting">Troubleshooting</a> ·
@@ -78,7 +80,7 @@ The installer saves that choice without installing Voicebox. It leaves GPU drive
 | Tools | git, a C compiler, CMake |
 | GPU (optional) | **Intel Arc:** Intel's compute runtime and graphics compiler (Ubuntu 26.04: `sudo apt install libze-intel-gpu1 libze1 intel-opencl-icd`) and your user in the `render` group. **NVIDIA:** a driver that supports CUDA 12.8 (570 or newer; tested with 580). AMD and Apple code paths are written but not tested |
 | Disk | About 1.1 GB for models, roughly 2 GB (CPU) or 8 GB (GPU) for the environment, plus at least 10 GB for checkpoints and space for your audio |
-| Cloning (optional) | A running [Voicebox](https://github.com/jamiepine/voicebox) (MIT source) or [VoiceStudio](https://github.com/debpalash/VoiceStudio) (AGPL-3.0) on the same computer, installed separately; their models are several GB each. Your own recordings train without one |
+| Cloning (optional) | A running [Voicebox](https://github.com/jamiepine/voicebox) (MIT source) or [VoiceStudio](https://github.com/debpalash/VoiceStudio) (AGPL-3.0) on the same computer, installed separately; their models are several GB each. Cloning has been tested with VoiceStudio; Voicebox is not yet tested with this app. Your own recordings train without one |
 
 The installer puts Python packages in `piper-voice-builder/.venv` and downloads the LJSpeech medium Piper checkpoint to
 fine-tune from (846 MB, public domain), the Whisper base.en speech recognition model (about 140 MB) and the
@@ -187,6 +189,27 @@ starts. A name with none of those, such as one in another alphabet, becomes `myv
 
 Under **Try your voice**, type up to 300 characters and press **Speak**: the server runs the `.onnx` with Piper on its CPU (about a second per sentence in our CPU test) and the page plays it.
 
+## Use it in Home Assistant
+
+<img src="docs/images/home-assistant-voice.jpg" alt="Home Assistant's assistant settings: Text-to-speech set to piper, language en_US, voice my_voice (medium)" width="640" />
+
+You need Piper set up in Home Assistant first ([Home Assistant's guide](https://www.home-assistant.io/integrations/piper/)).
+
+1. Unzip the download. You need the `.onnx` and the `.onnx.json`.
+2. Add both files to Piper. In the Piper app, press **Open Web UI** and upload them, or copy them to `/share/piper`.
+   If you run Piper as a container, put them in a folder it reads with `--data-dir`. Piper needs no restart.
+3. Go to **Settings → Devices & services → Wyoming Protocol**, open the ⋮ menu beside Piper and press **Reload**
+   ([screenshot](docs/images/home-assistant-reload.jpg)). Your voice is not listed until you do.
+4. Go to **Settings → Voice assistants**, open your assistant and, under **Text-to-speech**, choose Piper, `en_US`
+   and your voice. Press **Try voice** to hear it, then **Update** to save.
+
+Tested with a `medium` and a `low` voice in Home Assistant 2026.12.4 and Piper (wyoming-piper 2.5.7), both as containers
+([what was run](docs/TESTED.md#home-assistant)). Home Assistant OS and a Raspberry Pi have not been tested.
+
+**Voice missing from the `en_US` list?** Voices made before 2 January 2027 did not name their language, so Home
+Assistant lists them under `en-us`. Choose that language, or add `"language": {"code": "en_US"}` to the `.onnx.json`
+and reload.
+
 ## Your data and the network
 
 - The browser sends audio to the machine running the app. That machine stores projects under
@@ -241,6 +264,9 @@ model card records it by checksum and leaves its licence to you.
 
 **`./install.sh` stopped with "STOPPED: missing: …".** Run the one `apt` line it prints, then run `./install.sh`
 again. Nothing was downloaded yet.
+
+**Training stops at once with "no attribute 'add_instantiator'".** The app was installed between 31 December 2026 and
+2 January 2027, when a new release of a package it uses broke training. Run `git pull`, then `./install.sh` again.
 
 **"The cloning app is not answering".** Nothing usable answers at the cloning app's address in `voice-to-piper.env`
 within 5 seconds, or it is still loading. The start page then picks **Use my own recordings**, which needs no cloning

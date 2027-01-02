@@ -80,7 +80,8 @@ CPU: about 28% less CPU time, keeps the whole warm start), `small` / `small16k` 
 opt in with `--size`). 16-bit float training is never picked automatically on NVIDIA or AMD: GAN training like
 Piper's tends to overflow in fp16 later than a short probe can see.
 
-Not yet checked: loading the voices in Home Assistant's Piper add-on and on a Raspberry Pi, and the oldest Piper and
+A medium voice loads and speaks in Home Assistant 2026.12.4 with wyoming-piper 2.5.7 (2027-01-02, containers).
+Not yet checked: Home Assistant OS, a Raspberry Pi, and the oldest Piper and
 `onnxruntime` versions that load them.
 
 ## How it was made (Intel Arc and the speed-up)

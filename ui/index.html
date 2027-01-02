@@ -121,8 +121,9 @@
         <summary>How to use it in Home Assistant</summary>
         <ol>
           <li>Unzip the download. You need <code>…onnx</code> and <code>…onnx.json</code>.</li>
-          <li>Copy both files into the Piper add-on's custom voice folder (<code>/share/piper</code>), using the Samba or File editor add-on.</li>
-          <li>Restart the Piper add-on, then pick the voice under Settings → Voice assistants → Text-to-speech.</li>
+          <li>Upload both files on the Piper app's page (<b>Open Web UI</b>), or copy them to <code>/share/piper</code>. Piper does not need a restart.</li>
+          <li>Under Settings → Devices &amp; services → Wyoming Protocol, open the menu (⋮) beside Piper and choose <b>Reload</b>. The voice is not listed until you do.</li>
+          <li>Under Settings → Voice assistants, open your assistant and choose Piper, <code>en_US</code> and your voice under Text-to-speech, then press <b>Update</b>.</li>
         </ol>
         <p>Anywhere else: <code>piper -m …onnx -f hello.wav -- "Hello"</code></p>
       </details>
